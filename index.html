@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="물질대사 퀴즈" />
+<title>물질대사 퀴즈 음절 연결 게임</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#f3f7ff;color:#1f2937;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overscroll-behavior:none}
+.wrap{max-width:760px;margin:0 auto;padding:10px}
+.header{background:white;border:1px solid #dbe4f0;border-radius:18px;padding:12px;box-shadow:0 4px 14px rgba(0,0,0,.06)}
+h1{font-size:22px;text-align:center;margin:0 0 8px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.stat{background:#f8fbff;border:1px solid #dbe4f0;border-radius:12px;text-align:center;padding:7px 2px}
+.stat b{display:block;font-size:18px}.stat span{font-size:11px;color:#64748b}
+.quizBox{margin-top:10px;background:#eef6ff;border:2px solid #93c5fd;border-radius:14px;padding:12px;text-align:center}
+.quizLabel{font-size:12px;color:#2563eb;font-weight:900;margin-bottom:5px}
+#question{font-size:17px;font-weight:900;line-height:1.35}
+#need{margin-top:6px;font-size:13px;color:#475569;font-weight:700}
+#msg{margin-top:8px;background:#fff7dc;border:1px dashed #e2b93b;border-radius:12px;padding:9px;text-align:center;font-weight:700;font-size:14px;min-height:40px}
+.controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:8px 0}
+button{border:0;border-radius:12px;background:#3f7cff;color:white;font-weight:800;font-size:14px;padding:11px 8px}
+button.secondary{background:#64748b}button.warning{background:#ff9800}button.good{background:#16a34a}
+#board{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;touch-action:none;user-select:none;-webkit-user-select:none}
+.cell{aspect-ratio:1/1;background:white;border:1px solid #d7e0ef;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:clamp(16px,5vw,25px);box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.cell.selected{background:#ffe082;border-color:#ffb300;transform:scale(.95)}
+.cell.found{background:#c8f7dc;border-color:#2fb344;color:#166534}
+.cell.currentFound{background:#bbf7d0;border-color:#22c55e;color:#14532d}
+.cell.bad{animation:shake .18s linear 2}
+@keyframes shake{0%{transform:translateX(0)}25%{transform:translateX(-3px)}50%{transform:translateX(3px)}75%{transform:translateX(-3px)}100%{transform:translateX(0)}}
+.panel{background:white;border:1px solid #dbe4f0;border-radius:16px;margin-top:10px;padding:10px}
+.panel h2{font-size:16px;margin:0 0 8px}
+.answerList{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+.answerChip{padding:7px 9px;border-radius:999px;border:1px solid #cbd5e1;background:#f8fafc;font-size:13px;font-weight:900}
+.answerChip.done{background:#d8f3dc;border-color:#52b788;text-decoration:line-through;color:#15803d}
+.progressList{display:flex;flex-direction:column;gap:6px}
+.progressItem{padding:8px;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc;font-size:13px;line-height:1.35}
+.progressItem.done{background:#dcfce7;border-color:#86efac}
+.small{font-size:12px;color:#64748b;line-height:1.45}
+.nameRow{display:flex;gap:6px;margin-top:8px}
+input{flex:1;border:1px solid #d7e0ef;border-radius:12px;padding:10px;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+th,td{border:1px solid #e2e8f0;padding:6px;text-align:center}th{background:#f8fafc}
+.hidden{display:none}
+.startScreen{background:white;border:1px solid #dbe4f0;border-radius:18px;padding:18px;margin-top:10px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.startScreen h2{margin:0 0 8px;font-size:21px}
+.startScreen p{font-size:14px;line-height:1.55;color:#475569}
+.startBtn{font-size:18px;padding:15px 20px;width:100%;max-width:360px;margin-top:10px;background:#16a34a}
+.dimmed{opacity:.35;pointer-events:none}
+@media(max-width:430px){.wrap{padding:7px}h1{font-size:19px}.controls{grid-template-columns:1fr 1fr}#board{gap:4px}.cell{border-radius:10px}#question{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h1>물질대사 퀴즈 음절 연결 게임</h1>
+    <div class="stats">
+      <div class="stat"><b id="score">0</b><span>점수</span></div>
+      <div class="stat"><b id="time">240</b><span>남은 시간</span></div>
+      <div class="stat"><b id="quizNo">0/9</b><span>문항</span></div>
+      <div class="stat"><b id="combo">0</b><span>연속 성공</span></div>
+    </div>
+    <div class="quizBox">
+      <div class="quizLabel">현재 퀴즈</div>
+      <div id="question">시작 버튼을 누르면 퀴즈가 랜덤 순서로 시작됩니다.</div>
+      <div id="need"></div>
+      <div class="answerList" id="answerList"></div>
+    </div>
+    <div id="msg">게임 시작 버튼을 눌러 시작하세요.</div>
+  </div>
+
+  <div id="startScreen" class="startScreen">
+    <h2>게임 준비</h2>
+    <p>
+      퀴즈가 랜덤 순서로 제시됩니다.<br>
+      정답에 해당하는 단어를 격자에서 음절 순서대로 연결하세요.<br>
+      정답이 2개인 문제는 두 단어를 모두 찾아야 다음 문제로 넘어갑니다.
+    </p>
+    <button class="startBtn" onclick="startGame()">게임 시작</button>
+  </div>
+
+  <div class="controls">
+    <button onclick="startGame()">다시 시작</button>
+    <button class="warning" onclick="togglePause()" id="pauseBtn">일시정지</button>
+    <button class="secondary" onclick="toggleTeacher()">교사용 기록</button>
+  </div>
+  <div id="gameArea" class="dimmed">
+    <div id="board"></div>
+    <div class="panel">
+      <h2>진행 상황</h2>
+      <div class="progressList" id="progressList"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>게임 방법</h2>
+    <div class="small">
+      ① <b>게임 시작</b> 버튼을 누르면 문항이 랜덤 순서로 제시됩니다.<br>
+      ② 화면 위쪽의 퀴즈를 읽고 정답 단어를 찾습니다.<br>
+      ③ 예: 정답이 <b>물질대사</b>라면 <b>물 → 질 → 대 → 사</b> 순서로 연결합니다.<br>
+      ④ 가로·세로·대각선으로 바로 붙어 있는 칸만 연결할 수 있습니다.<br>
+      ⑤ 아이폰에서는 Safari로 열고 <b>공유 → 홈 화면에 추가</b>를 누르면 앱처럼 쓸 수 있습니다.
+    </div>
+  </div>
+  <div class="panel hidden" id="teacherPanel">
+    <h2>교사용 점수 기록</h2>
+    <div class="nameRow">
+      <input id="studentName" placeholder="학생 이름 또는 모둠 이름" />
+      <button onclick="saveRecord()">저장</button>
+    </div>
+    <table>
+      <thead><tr><th>이름</th><th>점수</th><th>해결 문항</th><th>시간</th><th>삭제</th></tr></thead>
+      <tbody id="records"></tbody>
+    </table>
+    <button class="secondary" style="width:100%;margin-top:8px" onclick="clearRecords()">전체 기록 삭제</button>
+  </div>
+</div>
+<script>
+const baseQuizzes=[
+  {q:"생명체 내에서 일어나는 화학반응은?", a:["물질대사"]},
+  {q:"작은 분자들을 결합하여 큰 분자를 합성하는 물질대사는?", a:["동화작용"]},
+  {q:"큰 분자를 작은 분자로 분해하는 물질대사는?", a:["이화작용"]},
+  {q:"빛 에너지를 이용하여 세포호흡에 사용되는 포도당으로 합성하는 물질대사는?", a:["광합성"]},
+  {q:"마이토콘드리아에서 생명활동에 필요한 에너지를 공급하는 물질대사는?", a:["세포호흡"]},
+  {q:"세포호흡을 통해 생성된 에너지 중 근육 운동에 사용되는 에너지는?", a:["ATP"]},
+  {q:"섭취한 음식물의 영양소가 내 몸에 흡수 가능한 형태로 분해되는 물질대사는?", a:["소화"]},
+  {q:"광합성의 반응 물질 2가지는?", a:["이산화탄소","물"]},
+  {q:"광합성의 생성 물질 1가지는?", a:["포도당"]}
+];
+let quizzes=[];
+const allWords=["물질대사","동화작용","이화작용","세포호흡","광합성","소화","ATP","이산화탄소","물","포도당"];
+const size=8,total=size*size;
+const fillers=["물","질","대","사","동","화","반","응","이","세","포","호","흡","광","합","성","소","탄","산","도","당","A","T","P","기","체","에","너","지","분","해","생","성"];
+let board=[],placed={},selected=[],foundAnswers={},solvedQuizzes={},score=0,combo=0,timeLeft=240,paused=false,gameOver=true,started=false,timer=null,lastTouched=null,current=0;
+
+function splitWord(w){return w==="ATP"?["A","T","P"]:Array.from(w)}
+function idx(r,c){return r*size+c} function rc(i){return [Math.floor(i/size),i%size]}
+function inRange(r,c){return r>=0&&r<size&&c>=0&&c<size} function rand(a){return a[Math.floor(Math.random()*a.length)]}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function startGame(){
+  quizzes=shuffle([...baseQuizzes].map(q=>({q:q.q,a:[...q.a]})));
+  board=Array(total).fill("");placed={};selected=[];foundAnswers={};solvedQuizzes={};score=0;combo=0;timeLeft=240;paused=false;gameOver=false;started=true;current=0;
+  document.getElementById("pauseBtn").textContent="일시정지";
+  document.getElementById("startScreen").classList.add("hidden");
+  document.getElementById("gameArea").classList.remove("dimmed");
+
+  const sorted=[...allWords].sort((a,b)=>splitWord(b).length-splitWord(a).length);
+  sorted.forEach(w=>placeWord(w));
+  for(let i=0;i<total;i++){if(!board[i])board[i]=rand(fillers)}
+
+  if(timer)clearInterval(timer);
+  timer=setInterval(tick,1000);
+  draw();renderQuiz();renderProgress();updateStats();
+  setMsg("퀴즈의 정답에 해당하는 단어를 격자에서 찾아 연결하세요.");
+}
+
+function placeWord(word){
+  const chars=splitWord(word);
+  for(let attempt=0;attempt<2500;attempt++){
+    let path=[],r=Math.floor(Math.random()*size),c=Math.floor(Math.random()*size),ok=true;
+    for(let k=0;k<chars.length;k++){
+      if(!inRange(r,c)){ok=false;break}
+      const p=idx(r,c);
+      if(path.includes(p)){ok=false;break}
+      if(board[p]&&board[p]!==chars[k]){ok=false;break}
+      path.push(p);
+      if(k<chars.length-1){
+        let moved=false;
+        for(const [dr,dc] of shuffle([[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]])){
+          const nr=r+dr,nc=c+dc,ni=idx(nr,nc);
+          if(inRange(nr,nc)&&!path.includes(ni)&&(!board[ni]||board[ni]===chars[k+1])){r=nr;c=nc;moved=true;break}
+        }
+        if(!moved){ok=false;break}
+      }
+    }
+    if(ok){chars.forEach((ch,i)=>board[path[i]]=ch);placed[word]=path;return true}
+  }
+  return false
+}
+
+function draw(){
+  const b=document.getElementById("board");b.innerHTML="";
+  for(let i=0;i<total;i++){
+    const d=document.createElement("div");d.className="cell";d.dataset.idx=i;d.textContent=board[i]||"";
+    if(isFoundCell(i))d.classList.add("found");
+    if(isCurrentFoundCell(i))d.classList.add("currentFound");
+    d.addEventListener("pointerdown",pointerStart);d.addEventListener("pointermove",pointerMove);
+    b.appendChild(d);
+  }
+}
+function isFoundCell(i){return Object.keys(foundAnswers).some(w=>foundAnswers[w]&&placed[w]&&placed[w].includes(i))}
+function isCurrentFoundCell(i){const q=quizzes[current];if(!q)return false;return q.a.some(w=>foundAnswers[w]&&placed[w]&&placed[w].includes(i))}
+function pointerStart(e){if(!started||paused||gameOver)return;e.preventDefault();selected=[];lastTouched=null;addSelected(Number(e.currentTarget.dataset.idx))}
+function pointerMove(e){if(!started||paused||gameOver||selected.length===0)return;e.preventDefault();const el=document.elementFromPoint(e.clientX,e.clientY);if(el&&el.classList.contains("cell"))addSelected(Number(el.dataset.idx))}
+document.addEventListener("pointerup",finish);
+document.addEventListener("touchmove",e=>{if(selected.length>0)e.preventDefault()},{passive:false});
+
+function addSelected(i){
+  if(i===lastTouched||selected.includes(i))return;
+  if(selected.length>0&&!adjacent(selected[selected.length-1],i)){flash(i);return}
+  selected.push(i);lastTouched=i;const el=document.querySelector(`[data-idx="${i}"]`);if(el)el.classList.add("selected");
+}
+function adjacent(a,b){const ar=rc(a)[0],ac=rc(a)[1],br=rc(b)[0],bc=rc(b)[1];return Math.max(Math.abs(ar-br),Math.abs(ac-bc))===1}
+
+function finish(){
+  if(selected.length===0||!started)return;
+  const made=selected.map(i=>board[i]).join("");
+  const q=quizzes[current];
+  let correct=null;
+  if(q && q.a.includes(made) && !foundAnswers[made]) correct=made;
+  if(correct){
+    foundAnswers[correct]=true;combo++;
+    const add=splitWord(correct).length*40+combo*20;score+=add;
+    setMsg("정답 단어 발견! "+correct+" +"+add+"점");
+    const allDone=q.a.every(w=>foundAnswers[w]);
+    if(allDone){
+      solvedQuizzes[current]=true;
+      score+=100;
+      setTimeout(()=>nextQuiz(),350);
+    }
+  }else{
+    combo=0;selected.forEach(flash);
+    if(allWords.includes(made)) setMsg("'"+made+"'은(는) 단어이지만 현재 퀴즈의 정답은 아닙니다.");
+    else setMsg("아쉬워요. 연결한 글자: "+made);
+  }
+  clearSelected();selected=[];draw();renderQuiz();renderProgress();updateStats();
+}
+function nextQuiz(){
+  if(current<quizzes.length-1){
+    current++;
+    setMsg("다음 퀴즈입니다. 정답 단어를 찾아보세요.");
+    draw();renderQuiz();renderProgress();updateStats();
+  }else{
+    gameOver=true;clearInterval(timer);
+    setMsg("모든 퀴즈를 해결했습니다! 교사용 기록에 저장할 수 있습니다.");
+    renderQuiz();renderProgress();updateStats();
+  }
+}
+function flash(i){const el=document.querySelector(`[data-idx="${i}"]`);if(el){el.classList.add("bad");setTimeout(()=>el.classList.remove("bad"),350)}}
+function clearSelected(){document.querySelectorAll(".selected").forEach(el=>el.classList.remove("selected"))}
+function renderQuiz(){
+  const q=quizzes[current];
+  document.getElementById("question").textContent=q?q.q:"시작 버튼을 누르면 퀴즈가 랜덤 순서로 시작됩니다.";
+  document.getElementById("need").textContent=q?("찾아야 할 정답 단어: "+q.a.length+"개"):"";
+  const al=document.getElementById("answerList");al.innerHTML="";
+  if(q){q.a.forEach(w=>{const s=document.createElement("span");s.className="answerChip"+(foundAnswers[w]?" done":"");s.textContent=foundAnswers[w]?w:"정답 단어";al.appendChild(s)})}
+}
+function renderProgress(){
+  const p=document.getElementById("progressList");p.innerHTML="";
+  if(!started){p.innerHTML="<div class='progressItem'>게임 시작 후 문항 순서가 랜덤으로 표시됩니다.</div>";return;}
+  quizzes.forEach((q,i)=>{
+    const d=document.createElement("div");d.className="progressItem"+(solvedQuizzes[i]?" done":"");
+    const answers=q.a.map(w=>foundAnswers[w]?w:"○○").join(", ");
+    d.innerHTML="<b>"+(i+1)+".</b> "+q.q+"<br><span class='small'>진행: "+answers+"</span>";
+    p.appendChild(d);
+  });
+}
+function updateStats(){
+  document.getElementById("score").textContent=score;
+  document.getElementById("time").textContent=timeLeft;
+  document.getElementById("quizNo").textContent=(started?Math.min(current+1,quizzes.length):0)+"/"+baseQuizzes.length;
+  document.getElementById("combo").textContent=combo;
+}
+function tick(){if(!started||paused||gameOver)return;timeLeft--;updateStats();if(timeLeft<=0){gameOver=true;clearInterval(timer);setMsg("시간 종료! 해결 문항과 점수를 기록해 보세요.")}}
+function setMsg(t){document.getElementById("msg").textContent=t}
+function togglePause(){if(!started||gameOver)return;paused=!paused;document.getElementById("pauseBtn").textContent=paused?"계속하기":"일시정지";setMsg(paused?"일시정지 상태입니다.":"게임을 계속합니다.")}
+function toggleTeacher(){document.getElementById("teacherPanel").classList.toggle("hidden");renderRecords()}
+function saveRecord(){const name=document.getElementById("studentName").value.trim()||"이름 없음";const records=JSON.parse(localStorage.getItem("quizSyllableRecordsStartRandom")||"[]");const solved=Object.keys(solvedQuizzes).length;records.push({name,score,solved,date:new Date().toLocaleString("ko-KR")});records.sort((a,b)=>b.score-a.score);localStorage.setItem("quizSyllableRecordsStartRandom",JSON.stringify(records));document.getElementById("studentName").value="";renderRecords();setMsg("기록이 저장되었습니다.")}
+function renderRecords(){const records=JSON.parse(localStorage.getItem("quizSyllableRecordsStartRandom")||"[]");const tbody=document.getElementById("records");tbody.innerHTML="";records.forEach((r,i)=>{const tr=document.createElement("tr");tr.innerHTML=`<td>${escapeHtml(r.name)}</td><td>${r.score}</td><td>${r.solved}/9</td><td>${escapeHtml(r.date)}</td><td><button class="secondary" style="padding:5px 8px;font-size:11px" onclick="deleteRecord(${i})">삭제</button></td>`;tbody.appendChild(tr)})}
+function deleteRecord(i){const records=JSON.parse(localStorage.getItem("quizSyllableRecordsStartRandom")||"[]");records.splice(i,1);localStorage.setItem("quizSyllableRecordsStartRandom",JSON.stringify(records));renderRecords()}
+function clearRecords(){if(confirm("전체 기록을 삭제할까요?")){localStorage.removeItem("quizSyllableRecordsStartRandom");renderRecords()}}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[m]))}
+
+renderQuiz();
+renderProgress();
+updateStats();
+</script>
+</body>
+</html>
